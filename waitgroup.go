@@ -18,10 +18,12 @@ func NewWaitGroup() *WaitGroup {
 // and propagated to the caller of Wait().
 //
 // The zero value of WaitGroup is usable, just like sync.WaitGroup.
-// Also like sync.WaitGroup, it must not be copied after first use.
+// Also like sync.WaitGroup, it must not be copied after first use. A WaitGroup
+// can be reused for another batch after Wait or WaitAndRecover returns.
 type WaitGroup struct {
 	wg sync.WaitGroup
 	pc panics.Catcher
+	mu sync.Mutex
 }
 
 // Go spawns a new goroutine in the WaitGroup.
@@ -38,8 +40,10 @@ func (h *WaitGroup) Go(f func()) {
 func (h *WaitGroup) Wait() {
 	h.wg.Wait()
 
-	// Propagate a panic if we caught one from a child goroutine.
-	h.pc.Repanic()
+	recovered := h.recoveredAndReset()
+	if recovered != nil {
+		panic(recovered)
+	}
 }
 
 // WaitAndRecover will block until all goroutines spawned with Go exit and
@@ -47,6 +51,14 @@ func (h *WaitGroup) Wait() {
 func (h *WaitGroup) WaitAndRecover() *panics.Recovered {
 	h.wg.Wait()
 
-	// Return a recovered panic if we caught one from a child goroutine.
-	return h.pc.Recovered()
+	return h.recoveredAndReset()
+}
+
+func (h *WaitGroup) recoveredAndReset() *panics.Recovered {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+
+	recovered := h.pc.Recovered()
+	h.pc = panics.Catcher{}
+	return recovered
 }
