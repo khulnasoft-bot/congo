@@ -6,6 +6,7 @@ TEMP_DIR := ./.tmp
 BENCHSTAT_VERSION := v0.0.0-20261209194708-331cfee220ce
 GOLICENSES_VERSION := v5.0.1
 GOLICENSES_INSTALLER_REVISION := f3d1abdad6455115783470b622a52d66323680bb
+GOLANGCILINT_VERSION := v2.0.0
 
 # Formatting variables #################################
 BOLD := $(shell tput -T linux bold)
@@ -22,7 +23,7 @@ define title
 endef
 
 # Test variables #################################
-COVERAGE_THRESHOLD := 28  # the quality gate lower threshold for unit test total % coverage (by function statements)
+COVERAGE_THRESHOLD := 95  # the quality gate lower threshold for unit test total % coverage (by function statements)
 
 
 ## Bootstrapping targets #################################
@@ -43,9 +44,40 @@ bootstrap-tools: $(TEMP_DIR)
 	GOBIN=$(realpath $(TEMP_DIR)) go install golang.org/x/perf/cmd/benchstat@$(BENCHSTAT_VERSION)
 	curl -sSfL https://raw.githubusercontent.com/khulnasoft/go-licenses/$(GOLICENSES_INSTALLER_REVISION)/golicenses.sh -o $(TEMP_DIR)/golicenses-installer.sh
 	sh $(TEMP_DIR)/golicenses-installer.sh -b $(TEMP_DIR)/ $(GOLICENSES_VERSION)
+	GOBIN=$(realpath $(TEMP_DIR)) go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@$(GOLANGCILINT_VERSION)
+
+## Static analysis targets #################################
 
 .PHONY: static-analysis
 static-analysis: check-go-mod-tidy check-licenses vet  ## Run all static analysis checks
+
+.PHONY: lint
+lint: $(TEMP_DIR) ## Run gofmt + golangci lint checks
+	$(call title,Running linters)
+	# ensure there are no go fmt differences
+	@printf "files with gofmt issues: [$(shell gofmt -l -s .)]\n"
+	@test -z "$(shell gofmt -l -s .)"
+
+	# run all golangci-lint rules
+	$(LINT_CMD)
+	@[ -z "$(shell $(GOIMPORTS_CMD) -d .)" ] || (echo "goimports needs to be fixed" && false)
+
+	# go tooling does not play well with certain filename characters, ensure the common cases don't result in future "go get" failures
+	$(eval MALFORMED_FILENAMES := $(shell find . | grep -e ':'))
+	@bash -c "[[ '$(MALFORMED_FILENAMES)' == '' ]] || (printf '\nfound unsupported filename characters:\n$(MALFORMED_FILENAMES)\n\n' && false)"
+
+.PHONY: format
+format: $(TEMP_DIR) ## Auto-format all source code
+	$(call title,Running formatting)
+	gofmt -w -s .
+	$(GOIMPORTS_CMD) -w .
+	go mod tidy
+
+.PHONY: lint-fix
+lint-fix: format ## Auto-format all source code + run golangci lint fixers
+	$(call title,Running lint fixers)
+	$(LINT_CMD) --fix
+
 
 .PHONY: check-licenses
 check-licenses:  ## Ensure transitive dependencies are compliant with the current license policy

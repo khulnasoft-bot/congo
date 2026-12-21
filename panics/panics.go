@@ -18,6 +18,10 @@ type Catcher struct {
 
 // Try executes f, catching any panic it might spawn. It is safe
 // to call from multiple goroutines simultaneously.
+//
+// Note that f must not call runtime.Goexit. Like panic(nil), Goexit
+// is recorded as a recovered panic since it cannot be distinguished
+// from a nil panic while unwinding.
 func (p *Catcher) Try(f func()) {
 	completed := false
 	defer p.tryRecover(&completed)

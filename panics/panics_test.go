@@ -153,6 +153,19 @@ func TestCatcher(t *testing.T) {
 		pc.Try(func() { panic(nil) })
 		require.NotNil(t, pc.Recovered())
 	})
+
+	t.Run("goexit is recovered like a nil panic", func(t *testing.T) {
+		t.Parallel()
+		var pc panics.Catcher
+		var wg sync.WaitGroup
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			pc.Try(func() { runtime.Goexit() })
+		}()
+		wg.Wait()
+		require.NotNil(t, pc.Recovered())
+	})
 }
 
 func TestRecoveredAsError(t *testing.T) {

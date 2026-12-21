@@ -20,6 +20,10 @@ func NewWaitGroup() *WaitGroup {
 // The zero value of WaitGroup is usable, just like sync.WaitGroup.
 // Also like sync.WaitGroup, it must not be copied after first use. A WaitGroup
 // can be reused for another batch after Wait or WaitAndRecover returns.
+//
+// Tasks passed to Go must not call runtime.Goexit; like panic(nil), it is
+// treated as a recovered panic because it cannot be distinguished from a nil
+// panic while unwinding.
 type WaitGroup struct {
 	wg sync.WaitGroup
 	pc panics.Catcher
