@@ -1,4 +1,4 @@
-![congoh](https://user-images.githubusercontent.com/12631702/210295964-785cc63d-d697-420c-99ff-f492eb81dec9.svg)
+![congo — better structured concurrency for Go](.github/assets/congo-banner.png)
 
 # `congo`: better structured concurrency for go
 
