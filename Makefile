@@ -6,7 +6,8 @@ TEMP_DIR := ./.tmp
 BENCHSTAT_VERSION := v0.0.0-20261209194708-331cfee220ce
 GOLICENSES_VERSION := v5.0.1
 GOLICENSES_INSTALLER_REVISION := f3d1abdad6455115783470b622a52d66323680bb
-GOLANGCILINT_VERSION := v2.0.0
+GOLANGCILINT_VERSION := v2.16.0
+GOIMPORTS_VERSION := v0.54.0
 
 # Formatting variables #################################
 BOLD := $(shell tput -T linux bold)
@@ -24,6 +25,10 @@ endef
 
 # Test variables #################################
 COVERAGE_THRESHOLD := 95  # the quality gate lower threshold for unit test total % coverage (by function statements)
+
+# Tool commands #################################
+LINT_CMD := $(TEMP_DIR)/golangci-lint run --timeout 5m
+GOIMPORTS_CMD := $(TEMP_DIR)/goimports
 
 
 ## Bootstrapping targets #################################
@@ -45,6 +50,7 @@ bootstrap-tools: $(TEMP_DIR)
 	curl -sSfL https://raw.githubusercontent.com/khulnasoft/go-licenses/$(GOLICENSES_INSTALLER_REVISION)/golicenses.sh -o $(TEMP_DIR)/golicenses-installer.sh
 	sh $(TEMP_DIR)/golicenses-installer.sh -b $(TEMP_DIR)/ $(GOLICENSES_VERSION)
 	GOBIN=$(realpath $(TEMP_DIR)) go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@$(GOLANGCILINT_VERSION)
+	GOBIN=$(realpath $(TEMP_DIR)) go install golang.org/x/tools/cmd/goimports@$(GOIMPORTS_VERSION)
 
 ## Static analysis targets #################################
 
